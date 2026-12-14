@@ -1,6 +1,6 @@
 # Vision Server — AI 기반 공간 및 객체 인식 서버
 
-> **소속 프로젝트:** [2026 Capstone Project (2kim2/2026_Capstone_project)](https://github.com/2kim2/2026_Capstone_project)  
+> **소속 프로젝트:** [2026 Capstone Project (2kim2/2026_Capstone_project)](https://github.com/2kim2/2026_Capstone_project_LIVENG)  
 > **브랜치:** `vision_server` (Port: `8000`)
 
 객체 탐지 모델(**YOLOv8m**)과 시각-언어 임베딩 모델(**OpenCLIP ViT-B-32**)을 결합한 2단계 하이브리드 파이프라인을 통해, 사용자가 촬영한 이미지로부터 **현재 공간(장소)과 주변 객체를 실시간으로 인식**하여 상황별 영어 회화 시나리오를 매칭하는 FastAPI 백엔드 서버입니다.
