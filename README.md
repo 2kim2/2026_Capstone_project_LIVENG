@@ -11,8 +11,8 @@
 
 * **개발 기간:** `2026.03 ~ 2026.12`
 * **소스 코드 브랜치 안내 (Branches)**
-  * **Vision Server (공간 및 객체 인식 서버):** [`vision_server` 브랜치 바로가기](https://github.com/2kim2/2026_Capstone_project/tree/vision_server)
-  * **Feedback Server (영어 회화 교정 및 번역 서버):** [`feedback_server` 브랜치 바로가기](https://github.com/2kim2/2026_Capstone_project/tree/feedback_server)
+  * **Vision Server (공간 및 객체 인식 서버):** [`vision_server` 브랜치 바로가기](https://github.com/2kim2/2026_Capstone_project_LIVENG/tree/vision_server)
+  * **Feedback Server (영어 회화 교정 및 번역 서버):** [`feedback_server` 브랜치 바로가기](https://github.com/2kim2/2026_Capstone_project_LIVENG/tree/feedback_server)
 
 ---
 
@@ -20,7 +20,7 @@
 
 | 이름 / GitHub | 담당 파트 | 상세 구현 내용 |
 | :--- | :--- | :--- |
-| **김유나([@2kim2](https://github.com/2kim2/2026_Capstone_project))** | **AI (Vision/Feedback)** | • **Vision Server:** 공간 및 객체 인식 AI 서버 구축<br>• **Feedback Server:** 회화 피드백 및 실시간 번역 AI 서버 구축 |
+| **김유나([@2kim2](https://github.com/2kim2/2026_Capstone_project_LIVENG))** | **AI (Vision/Feedback)** | • **Vision Server:** 공간 및 객체 인식 AI 서버 구축<br>• **Feedback Server:** 회화 피드백 및 실시간 번역 AI 서버 구축 |
 | **조수연([@amianewbie](https://github.com/amianewbie/LIVENG))** | **AI (LLM Conversation)** | • 상황별 맞춤형 실시간 AI 영어 회화 대화 서버 설계 및 구현 |
 | **이이솔([@amy257321-sudo](https://github.com/amy257321-sudo))** | **Backend** | • 사용자 인증, 대화 세션 및 학습 데이터 관리, AI 서버 연동 메인 백엔드 API 구축 |
 | **남유정([@yoojeong429](https://github.com/yoojeong429/liveng-front-end))** | **Frontend** | • 카메라 촬영 및 실시간 음성/텍스트 영어 회화, 피드백 리포트 UI/UX 개발 |
