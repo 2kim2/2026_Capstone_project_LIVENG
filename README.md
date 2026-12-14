@@ -1,53 +1,19 @@
 # LIVENG - AI 기반 상황 인식 영어 회화 학습 서비스
 
 > **덕성여자대학교 (Duksung Women's University) 2026 캡스톤 디자인 프로젝트**<br>
-> **팀 네박자** (김유나 · 남유정 · 이이솔 · 조수연)
-
----
-
-## 1. 프로젝트 소개
-
-**LIVENG (Live English Everywhere)**는 **"학습자가 서 있는 곳이 곧 학습 시나리오가 된다"**는 기획 아래 개발된 **카메라 기반 공간 인식 AI 영어 회화 학습 앱**입니다.
-
-스마트폰 카메라로 현재 위치한 공간의 네 방향(앞·오른쪽·뒤·왼쪽)을 촬영하면 **YOLOv8m과 OpenCLIP 하이브리드 비전 모델**이 장소(24개 공간)와 주변 사물을 판별하고, 그 장소에서 실제로 겪는 상황극(62개 주제)을 즉시 추천하여 AI와 실시간 음성 롤플레이를 진행할 수 있도록 돕습니다. 또한 화면 속 사물을 터치해 관련 영어 표현 3가지를 바로 학습하고, 대화 종료 후에는 구어체 번역·문법 교정·핵심 어휘 리포트를 통해 스스로 복습할 수 있습니다.
-
-- **개발 기간:** `2026.03 ~ 2026.12`
-- **전체 프로젝트 레포지토리 구성**
-  - **Frontend (모바일 앱):** [yoojeong429/liveng-front-end](https://github.com/yoojeong429/liveng-front-end)
-  - **Backend Server (메인 백엔드):** [amy257321-sudo](https://github.com/amy257321-sudo)
-  - **AI LLM Conversation Server (대화 및 사물 표현 서버):** [amianewbie/LIVENG](https://github.com/amianewbie/LIVENG)
-  - **AI Vision & Feedback Server (현재 저장소):** [2kim2/2026_Capstone_project_LIVENG](https://github.com/2kim2/2026_Capstone_project_LIVENG)
-    - **Vision Server (공간 및 객체 인식 서버):** [`vision_server` 브랜치 바로가기](https://github.com/2kim2/2026_Capstone_project_LIVENG/tree/vision_server)
-    - **Feedback Server (영어 회화 교정 및 번역 서버):** [`feedback_server` 브랜치 바로가기](https://github.com/2kim2/2026_Capstone_project_LIVENG/tree/feedback_server)
-
----
-# LIVENG - AI 기반 상황 인식 영어 회화 학습 서비스
-
-> **덕성여자대학교 (Duksung Women's University) 2026 캡스톤 디자인 프로젝트**<br>
 > **팀 네박자**
 
 ---
 
 ## 1. 프로젝트 소개
 
-사용자의 현재 공간(장소 및 주변 객체)을 시각적으로 인식하여 상황별 맞춤형 영어 회화 연습을 제공하고, 대화 종료 후 **발화 교정(Paraphrase)**, **자연스러운 구어체 번역**, **핵심 어휘 학습 피드백**을 생성하는 AI 백엔드 서버 프로젝트입니다.
+**LIVENG (Live English Everywhere)** 는 카메라 기반 공간인식 AI 영어 회화 학습 앱 입니다. 
 
 * **개발 기간:** `2026.03 ~ 2026.12`
 * **소스 코드 브랜치 안내 (Branches)**
   * **Vision Server (공간 및 객체 인식 서버):** [`vision_server` 브랜치 바로가기](https://github.com/2kim2/2026_Capstone_project_LIVENG/tree/vision_server)
   * **Feedback Server (영어 회화 교정 및 번역 서버):** [`feedback_server` 브랜치 바로가기](https://github.com/2kim2/2026_Capstone_project_LIVENG/tree/feedback_server)
-
----
-
-## 2. 개발자 소개 및 역할 분담
-
-| 이름 / GitHub | 담당 파트 | 상세 구현 내용 |
-| :--- | :--- | :--- |
-| **김유나([@2kim2](https://github.com/2kim2/2026_Capstone_project_LIVENG))** | **AI (Vision/Feedback)** | • **Vision Server:** 공간 및 객체 인식 AI 서버 구축<br>• **Feedback Server:** 회화 피드백 및 실시간 번역 AI 서버 구축 |
-| **조수연([@amianewbie](https://github.com/amianewbie/LIVENG))** | **AI (LLM Conversation)** | • 상황별 맞춤형 실시간 AI 영어 회화 대화 서버 설계 및 구현 |
-| **이이솔([@amy257321-sudo](https://github.com/amy257321-sudo))** | **Backend** | • 사용자 인증, 대화 세션 및 학습 데이터 관리, AI 서버 연동 메인 백엔드 API 구축 |
-| **남유정([@yoojeong429](https://github.com/yoojeong429/liveng-front-end))** | **Frontend** | • 카메라 촬영 및 실시간 음성/텍스트 영어 회화, 피드백 리포트 UI/UX 개발 |
-
+* 사용자의 현재 공간(장소 및 주변 객체)을 시각적으로 인식하여 상황별 맞춤형 영어 회화 연습을 제공하고, 대화 종료 후 **발화 교정(Paraphrase)**, **자연스러운 구어체 번역**, **핵심 어휘 학습 피드백**을 생성하는 AI 서버입니다. 
 ---
 
 ## 3. 개발 환경 및 기술 스택
