@@ -1,16 +1,9 @@
-# build_vocab.py — 위키낱말사전(Wiktionary)으로 영어→한국어 단어 사전 만들기
+# build_vocab.py — 위키낱말사전(Wiktionary)으로 영어->한국어 단어 사전 만들기
 #
-# 결과: vocab_wiktionary.json  (main5.py와 같은 폴더에 두면 서버가 자동으로 읽음)
+# 결과: vocab_wiktionary.json 
 #   - vocab_ko.json(직접 만든 사전)이 우선이고, 거기 없는 단어만 이 파일에서 찾음
-#   - 뜻이 여러 개면 "분수, 원천"처럼 쉼표로 저장 → 서버가 문맥을 보고 하나를 고름
-#
-# 사용법 (feedback_server 폴더에서):
-#   pip install requests wordfreq
-#   python build_vocab.py                 # 데이터를 내려받아서 만듦 (약 2~3GB, 시간이 걸림)
-#   python build_vocab.py --input 파일경로  # 이미 받아 둔 파일로 만듦 (.jsonl 또는 .jsonl.gz)
-#
-# 데이터: kaikki.org의 English Wiktionary 추출본 (CC BY-SA, https://kaikki.org/dictionary/English/)
-#   자동 다운로드가 안 되면 위 페이지에서 "all word senses" JSONL 파일을 받아 --input으로 넣으세요.
+#   - 뜻이 여러 개면 "분수, 원천"처럼 쉼표로 저장 -> 서버가 문맥을 보고 하나를 고름
+
  
 import argparse
 import gzip
