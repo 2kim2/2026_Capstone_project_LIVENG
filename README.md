@@ -1,7 +1,7 @@
-# 2026 Capstone Project — AI 기반 상황 인식 영어 회화 학습 서비스
+# LIVENG - AI 기반 상황 인식 영어 회화 학습 서비스
 
-> **덕성여자대학교 (Duksung Women's University) 2026 캡스톤 디자인 프로젝트**  
-> **Repository:** [2kim2/2026_Capstone_project](https://github.com/2kim2/2026_Capstone_project "GitHub 저장소 바로가기")
+> **덕성여자대학교 (Duksung Women's University) 2026 캡스톤 디자인 프로젝트**
+> 팀 네박자
 
 ---
 
@@ -11,8 +11,8 @@
 
 * **개발 기간:** `2026.03 ~ 2026.12`
 * **소스 코드 브랜치 안내 (Branches)**
-  * **Vision Server (공간 및 객체 인식 서버):** [`vision_server` 브랜치 바로가기](https://github.com/2kim2/2026_Capstone_project/tree/vision_server "비전 서버 코드 보기")
-  * **Feedback Server (영어 회화 교정 및 번역 서버):** [`feedback_server` 브랜치 바로가기](https://github.com/2kim2/2026_Capstone_project/tree/feedback_server "피드백 서버 코드 보기")
+  * **Vision Server (공간 및 객체 인식 서버):** [`vision_server` 브랜치 바로가기](https://github.com/2kim2/2026_Capstone_project/tree/vision_server)
+  * **Feedback Server (영어 회화 교정 및 번역 서버):** [`feedback_server` 브랜치 바로가기](https://github.com/2kim2/2026_Capstone_project/tree/feedback_server)
 
 ---
 
@@ -75,46 +75,4 @@
 3. **실시간 번역 및 LRU 캐싱 (`/translate`, `/feedback`)**
    * 회화 중 `/translate`로 번역된 결과는 `LRUCache`에 저장되어, 대화 종료 후 `/feedback` 호출 시 중복 연산 없이 즉시 반환됩니다.
 
----
 
-## 6. 설치 및 실행 방법
-
-### 1) Vision Server 실행 (8000번 포트)
-```bash
-git clone -b vision_server --single-branch [https://github.com/2kim2/2026_Capstone_project.git](https://github.com/2kim2/2026_Capstone_project.git) vision_server
-cd vision_server
-
-pip install fastapi uvicorn torch torchvision ultralytics open-clip-torch pillow opencv-python numpy
-uvicorn main:app --host 0.0.0.0 --port 8000
-```
-
-### 2) Feedback Server 실행 (8001번 포트)
-```bash
-git clone -b feedback_server --single-branch [https://github.com/2kim2/2026_Capstone_project.git](https://github.com/2kim2/2026_Capstone_project.git) feedback_server
-cd feedback_server
-
-pip install fastapi uvicorn transformers accelerate bitsandbytes spacy wordfreq pydantic
-python -m spacy download en_core_web_sm
-uvicorn main:app --host 0.0.0.0 --port 8001
-```
-
----
-
-## 7. API 명세
-
-### Vision Server (`http://localhost:8000`)
-* `GET /` : 서버 상태 및 GPU(CUDA) 가용 여부 확인
-* `POST /analyze` : 단일 이미지 업로드 후 공간(`place`), 신뢰도(`confidence`), 탐지 객체(`objects`) 반환
-* `POST /analyze-multiple` : 최대 4장의 이미지를 종합 분석하여 다수결 기반 최종 공간 및 히스토리 반환
-
-### Feedback Server (`http://localhost:8001`)
-* `POST /translate` : 회화 진행 중 단일 발화를 실시간 번역하고 결과를 LRU 캐시에 저장
-* `POST /feedback` : 전체 대화 내역(`conversation`)을 분석하여 요약, 턴별 번역, 학습자 발화 교정·설명, 전체 단어장 반환
-
----
-
-## 8. 트러블슈팅 및 최적화 포인트 (Debug & Optimization)
-
-* **GPU OOM(메모리 부족) 자동 복구:** 배치 추론(`_generate_chunk`) 중 `torch.cuda.OutOfMemoryError` 발생 시 캐시를 비우고 배치 크기를 절반으로 분할 재실행하도록 구현했습니다.
-* **추론 속도 개선:** Vision Server에서는 서버 기동 시 텍스트 임베딩(`clip_text_features`)을 사전 캐싱하고, Feedback Server에서는 모델 웜업(`WARMUP`) 및 LRU 캐시를 적용해 초기 지연 시간을 최소화했습니다.
-* **동시성 제어:** 단일 GPU 환경에서 다중 요청 충돌을 방지하기 위해 `threading.Lock` 및 FastAPI `run_in_threadpool`을 적용했습니다.
