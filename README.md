@@ -1,6 +1,6 @@
 # LIVENG - AI 기반 상황 인식 영어 회화 학습 서비스
 
-> **덕성여자대학교 (Duksung Women's University) 2026 캡스톤 디자인 프로젝트**\n
+> **덕성여자대학교 (Duksung Women's University) 2026 캡스톤 디자인 프로젝트\n**
 > **팀 네박자**
 
 ---
