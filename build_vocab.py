@@ -1,4 +1,4 @@
-# build_vocab.py — 위키낱말사전(Wiktionary)으로 영어->한국어 단어 사전 만들기
+# 위키낱말사전(Wiktionary)으로 영어->한국어 단어 사전 만들기
 #
 # 결과: vocab_wiktionary.json 
 #   - vocab_ko.json(직접 만든 사전)이 우선이고, 거기 없는 단어만 이 파일에서 찾음
