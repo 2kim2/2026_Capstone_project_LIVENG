@@ -1,6 +1,6 @@
 # Feedback Server — AI 영어 회화 분석 및 실시간 번역 서버
 
-> **소속 프로젝트:** [2026 Capstone Project (2kim2/2026_Capstone_project)](https://github.com/2kim2/2026_Capstone_project)  
+> **소속 프로젝트:** [2026 Capstone Project (2kim2/2026_Capstone_project)](https://github.com/2kim2/2026_Capstone_project_LIVENG)  
 > **브랜치:** `feedback_server` (Port: `8001`)
 
 경량 로컬 LLM(`Qwen2.5-3B`, 4-bit 양자화)과 하이브리드 NLP 파이프라인을 결합하여, 영어 회화 진행 중 **실시간 구어체 번역**을 제공하고 대화 종료 후 **대화 요약, 발화 교정(Paraphrase), Diff 기반 문법 설명, 문맥 맞춤형 핵심 어휘장**을 생성하는 FastAPI 백엔드 서버입니다.
