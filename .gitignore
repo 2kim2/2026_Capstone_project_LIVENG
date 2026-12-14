@@ -216,3 +216,13 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+
+qwen2.5_3b/
+finetune/out/
+results/
+*.pt
+*.safetensors
+*.bin
+
+kaikki-English.jsonl
