@@ -1,4 +1,4 @@
-# 2026_Capstone_project_ne
+# 2026_Capstone_project
 Duksung Women's University _ 2026_Capstone_project_ 네박자
 
 ## branches 설명
