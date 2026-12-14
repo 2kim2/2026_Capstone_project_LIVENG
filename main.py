@@ -1,13 +1,3 @@
-# main.py  (검토 반영 수정본)
-#
-# 가정:
-#   - place_estimator.estimate_place(objects) -> (place: str, scores: dict[str, float])
-#     장소를 못 정하면 place == "장소를 추정할 수 없습니다."
-#   - clip_estimator.predict_space(image_bytes) -> {"space": str, "confidence": float,
-#     "margin": float, ...(top3 등)}  형태의 dict
-#   - YOLO 쪽 장소 이름과 CLIP 쪽 space 이름이 같은 라벨 체계를 쓴다
-#     (다르면 "둘 다 같은 장소인지" 비교가 의미가 없으므로 매핑이 필요합니다)
- 
 import io
 import threading
 from collections import Counter
@@ -31,10 +21,9 @@ from place_estimator import estimate_place
 # 설정
 # =========================================
  
-# YOLO 객체 탐지 confidence 기준 (2026.09.30: 0.35 -> 0.5)
+# YOLO 객체 탐지 confidence 기준 (0.35 -> 0.5)
 CONF_THRES = 0.5
- 
-# 같은 클래스는 objects 목록에 1개만 (counts는 전체 개수)
+
 MAX_OBJECTS_PER_CLASS = 1
  
 # YOLO 공간 점수 확정 기준 (weights.py 가중치 * confidence 합산 기준)
@@ -82,7 +71,7 @@ app = FastAPI(lifespan=lifespan)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
-    allow_credentials=False,   # "*"와 credentials=True는 같이 쓰지 않는 게 안전
+    allow_credentials=False,   
     allow_methods=["*"],
     allow_headers=["*"],
 )
