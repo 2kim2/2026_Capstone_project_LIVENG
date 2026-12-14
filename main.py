@@ -1,16 +1,5 @@
-# qwen_local_chat.py  (v5: AI 발화 번역 + 번역 품질 + 속도)
-#
-# v4(main2.py) 대비 바뀐 점
-#   [번역] AI(assistant) 발화도 모두 번역 → 응답에 translation_by_turn 추가 (기존 필드는 그대로)
-#   [번역] 화자에 맞는 말투(직원/면접관 = 정중한 존댓말, 학습자 = 손님 말투) + 앞 대화 2턴을 문맥으로 제공
-#   [번역] 직원/면접관/의사 말투 few-shot 추가, 문맥까지 번역해 버린 경우(too_long/extra) 문맥 없이 재시도
-#   [단어] AI 발화에서도 단어 추출 (KEYWORDS_FROM_AI), 같은 단어는 한 번만 뜻 생성, 용어/제외어 직접 추가 가능
-#   [속도] 시작할 때 워밍업, 번역/단어 뜻 캐시, 출력 길이 기준 배치 정렬, OOM 나면 배치 자동 분할,
-#          설명을 템플릿으로 바꾸는 빠른 모드(EXPLAIN_WITH_LLM=False), 동시 요청 직렬화(lock)
-#   [옵션] ADAPTER_DIR에 번역 LoRA 폴더를 넣으면 번역에만 어댑터 사용 (main4_lora.py 기능 통합)
-#
-# 필요 패키지: pip install spacy wordfreq && python -m spacy download en_core_web_sm
-#             (LoRA를 쓸 때만) pip install peft
+# main.py_v5: AI 발화 번역 + 번역 품질 + 속도
+
 
 import difflib
 import json
@@ -30,33 +19,28 @@ from pydantic import BaseModel
 # =========================================
 # 설정
 # =========================================
-# 7B로 바꿀 때는 경로만 바꾸면 됩니다 (예: ...\qwen2.5_7b). 아래 load_in_4bit 참고.
 model_dir = r"C:\Users\DS\Desktop\ne_yolo\feedback_server\qwen2.5_3b"
-LOAD_IN_4BIT = True          # 8GB GPU에서는 True 권장 (fp16 3B는 VRAM이 넘쳐 6배 이상 느려짐). pip install bitsandbytes
+LOAD_IN_4BIT = True          
  
 MAX_KEYWORDS = 5
 KEYWORD_MAX_ZIPF = 4.5       # 이 값보다 흔한 단어는 "쉬운 단어"로 보고 제외 (낮출수록 어려운 단어만)
 PHRASE_MAX_ZIPF = 4.8        # 복합명사/구동사(credit card, pick up)용 기준
-BATCH_SIZE = 8               # 한 번에 생성할 프롬프트 수. [batch] 로그의 vram이 GPU 용량에 가까우면 낮추세요 (4bit 기준 8GB면 8 OK)
-DEBUG_BATCH = True           # 배치마다 시간/토큰 수/GPU 메모리를 출력 (느린 원인 찾기용)
+BATCH_SIZE = 8               
+DEBUG_BATCH = True           # 배치마다 시간/토큰 수/GPU 메모리를 출력
 RESTRICT_CHARS = True        # 생성 단계에서 한글/영어/기본 문장부호 외 문자(일본어, 중국어, 태국어 등)를 막음
 DEBUG_REJECTS = True         # 검사에서 버려진 모델 출력을 콘솔에 출력 (원인 파악용)
 
-# ---- v5 추가 설정 ----
-TRANSLATE_AI = True          # AI(assistant) 발화도 번역 (translation_by_turn)
-KEYWORDS_FROM_AI = True      # AI 발화에서도 단어 추출 (keywords_all에 source="ai"로 들어감)
-TERM_HINT_RETRY = False      # True면 단어 뜻(명사)이 번역문에 없을 때 그 뜻을 힌트로 다시 번역
-                             # 사전 뜻은 문맥을 모르기 때문에 엉뚱한 뜻을 끼워 넣을 수 있어 기본은 끔
-                             # ("pet him" → 애완동물을 만질 수 있나요?)
+# AI 발화(번역 + 단어)
+TRANSLATE_AI = True         
+KEYWORDS_FROM_AI = True     
+TERM_HINT_RETRY = False      # True면 단어 뜻(명사)이 번역문에 없을 때 그 뜻을 힌트로 다시 번역(사전 뜻은 문맥을 모르기 때문에 엉뚱한 뜻을 끼워 넣을 수 있어 기본은 끔)
+                           
 KEYWORDS_REQUIRE_DICT = True # 사전(용어집, vocab_ko.json, vocab_wiktionary.json)에 있는 단어만 단어 목록에 넣음
-                             # → 모델이 뜻을 지어내는 일("나이텔리")이 없어지고 빨라짐. 사전이 없으면 자동으로 꺼짐
+                            
 CONTEXT_TURNS = 2            # 번역할 때 문맥으로 보여 줄 앞 턴 수 (0이면 문맥 없이 문장만 번역)
-EXPLAIN_WITH_LLM = True      # False면 설명을 모델 대신 템플릿으로 만듦 (3·4단계 생략, 가장 큰 속도 이득)
+EXPLAIN_WITH_LLM = True     
 WARMUP = True                # 서버 시작할 때 한 번 생성해 둠 (첫 요청이 느린 문제)
 CACHE_SIZE = 5000            # 번역/단어 뜻 캐시 크기 (같은 문장, 같은 단어는 다시 생성하지 않음)
-# 번역 LoRA 어댑터 폴더 (finetune/train_qlora.py 결과). None이면 기본 모델만 사용
-ADAPTER_DIR = None           # 예: r"C:\Users\DS\Desktop\ne_yolo\feedback_server\finetune\out\qwen2.5-3b-translate-lora"
-LORA_TASKS = {"translate"}   # 어댑터를 쓸 작업
 
 # 단어 목록에서 빼고 싶은 단어 (너무 쉽거나 의미 없는 단어를 여기 추가)
 EXTRA_EXCLUDE_WORDS = {"sir", "ma'am", "dollar", "dollars", "cent", "cents", "minute", "minutes", "today", "problem", "sure"}
@@ -120,17 +104,13 @@ if LOAD_IN_4BIT:
 else:
     _model_kwargs["torch_dtype"] = torch.float16
 model = AutoModelForCausalLM.from_pretrained(model_dir, **_model_kwargs)
-if ADAPTER_DIR:
-    from peft import PeftModel
-    model = PeftModel.from_pretrained(model, ADAPTER_DIR, adapter_name="lora")
-    print(f"[lora] 어댑터 사용: {ADAPTER_DIR} (작업: {sorted(LORA_TASKS)})")
+
 model.eval()
 print(f"[info] device={model.device}, dtype={next(model.parameters()).dtype}, "
       f"cuda={torch.cuda.is_available()}" + (f" ({torch.cuda.get_device_name(0)})" if torch.cuda.is_available() else ""))
  
 # =========================================
 # 허용 문자: ASCII(영어, 숫자, 기본 기호) + 한글 + 일부 문장부호/화살표
-#   이 밖의 문자(テ, อ, 中 등)는 생성 단계에서 막고, 검사 단계에서도 걸러냄
 # =========================================
 FOREIGN_CHAR_RE = re.compile(
     r"[^\u0000-\u007F"          # ASCII
@@ -168,7 +148,7 @@ def build_char_blocker():
 char_blocker = build_char_blocker() if RESTRICT_CHARS else None
  
 # =========================================
-# spaCy / wordfreq (없어도 돌아가지만 단어 품질이 떨어짐)
+# spaCy / wordfreq 
 # =========================================
 try:
     import spacy
@@ -177,16 +157,14 @@ try:
 except Exception as e:
     nlp = None
     print("=" * 60)
-    print(f"[경고] spaCy를 불러오지 못했습니다: {e}")
-    print("  단어 추출이 단순 규칙으로 동작합니다. 아래 명령으로 설치하세요.")
-    print("  pip install spacy && python -m spacy download en_core_web_sm")
+    print(f"spaCy를 불러오지 못했습니다: {e}")
     print("=" * 60)
  
 try:
     from wordfreq import zipf_frequency
 except Exception:
     zipf_frequency = None
-    print("[경고] wordfreq가 없어 단어 난이도 필터가 꺼집니다. pip install wordfreq")
+    print("wordfreq가 없습니다.")
  
 # 기능어 + 학습 가치가 낮은 기초 단어 (spaCy 유무와 상관없이 항상 제외)
 FUNCTION_WORDS = set("""
@@ -215,7 +193,7 @@ class ConversationRequest(BaseModel):
  
  
 # =========================================
-# 프롬프트 (few-shot은 messages로 넣음)
+# 프롬프트
 # =========================================
 SUMMARY_SYSTEM_PROMPT = (
     "You summarize English conversation practice sessions between a learner (A) and a staff member or tutor (B). "
@@ -378,13 +356,11 @@ MEANING_SHOTS = [
  
 # =========================================
 # 생성 함수 (배치)
-#   여러 프롬프트를 한 번의 model.generate로 동시에 생성합니다.
-#   GPU는 1개를 만들든 8개를 만들든 걸리는 시간이 거의 같아서, 문장 수만큼 빨라집니다.
 # =========================================
 def make_job(system_prompt: str, user_content: str,
              shots: Optional[List[Tuple[str, str]]] = None,
              extra: Optional[List[Dict[str, str]]] = None,
-             max_new_tokens: int = 128, task: str = "") -> Dict[str, Any]:
+             max_new_tokens: int = 128) -> Dict[str, Any]:
     messages = [{"role": "system", "content": system_prompt}]
     for q, a in (shots or []):
         messages.append({"role": "user", "content": q})
@@ -392,21 +368,17 @@ def make_job(system_prompt: str, user_content: str,
     messages.append({"role": "user", "content": user_content})
     messages.extend(extra or [])
     prompt = tokenizer.apply_chat_template(messages, tokenize=False, add_generation_prompt=True)
-    adapter = "lora" if ADAPTER_DIR and task in LORA_TASKS else "__base__"
-    return {"prompt": prompt, "max_new_tokens": max_new_tokens, "adapter": adapter}
+    return {"prompt": prompt, "max_new_tokens": max_new_tokens}
 
 
-def _generate_chunk(prompts: List[str], max_new_tokens: int, adapters: List[str]) -> List[str]:
-    """프롬프트 묶음 하나를 생성. GPU 메모리가 부족하면 반으로 나눠서 다시 시도."""
+def _generate_chunk(prompts: List[str], max_new_tokens: int) -> List[str]:
     try:
         t0 = time.perf_counter()
         enc = tokenizer(prompts, return_tensors="pt", padding=True).to(model.device)
         start = enc["input_ids"].shape[1]
-        lora_kw = {"adapter_names": adapters} if ADAPTER_DIR else {}
         with torch.inference_mode():
             out = model.generate(
                 **enc,
-                **lora_kw,
                 do_sample=False,
                 max_new_tokens=max_new_tokens,
                 repetition_penalty=1.05,
@@ -427,10 +399,11 @@ def _generate_chunk(prompts: List[str], max_new_tokens: int, adapters: List[str]
             raise
         torch.cuda.empty_cache()
         half = len(prompts) // 2
-        print(f"[warn] GPU 메모리 부족 → 배치 {len(prompts)}개를 {half}+{len(prompts) - half}로 나눔 "
+        print(f"GPU 메모리 부족 → 배치 {len(prompts)}개를 {half}+{len(prompts) - half}로 나눔 "
               f"(BATCH_SIZE를 낮추면 이 경고가 사라집니다)")
-        return (_generate_chunk(prompts[:half], max_new_tokens, adapters[:half])
-                + _generate_chunk(prompts[half:], max_new_tokens, adapters[half:]))
+        return (_generate_chunk(prompts[:half], max_new_tokens)
+                + _generate_chunk(prompts[half:], max_new_tokens))
+
 
 
 def generate_batch(jobs: List[Dict[str, Any]]) -> List[str]:
@@ -443,8 +416,7 @@ def generate_batch(jobs: List[Dict[str, Any]]) -> List[str]:
     for c in range(0, len(order), BATCH_SIZE):
         idx = order[c:c + BATCH_SIZE]
         res = _generate_chunk([jobs[i]["prompt"] for i in idx],
-                              max(jobs[i]["max_new_tokens"] for i in idx),
-                              [jobs[i]["adapter"] for i in idx])
+                              max(jobs[i]["max_new_tokens"] for i in idx))
         for i, r in zip(idx, res):
             outputs[i] = r
     return outputs
@@ -518,7 +490,7 @@ def clean_output(text: str, prefixes: List[str]) -> str:
         if text.lower().startswith(p.lower()):
             text = text[len(p):].strip()
     text = text.strip()
-    # 전체가 따옴표 한 쌍으로 감싸진 경우만 벗김 ('"with"보다 "by"가…' 같은 설명은 건드리지 않음)
+    # 전체가 따옴표 한 쌍으로 감싸진 경우만 벗김
     if len(text) >= 2 and text[0] == text[-1] == '"' and text.count('"') == 2:
         text = text[1:-1].strip()
     return text
@@ -561,7 +533,7 @@ def translation_problems(src: str, ko: str, role: str = "ai") -> List[str]:
     n_ko, n_en = len(HANGUL_RE.findall(ko)), len(words(src))
     if n_ko < max(1, int(0.8 * n_en)):
         problems.append("too_short")
-    # 너무 김 / 문장이 너무 많음: 문맥으로 준 앞 대화까지 번역했거나 답을 덧붙인 경우
+    # 너무 김/문장이 너무 많음: 문맥으로 준 앞 대화까지 번역했거나 답을 덧붙인 경우
     if n_ko > 4 * n_en + 20:
         problems.append("too_long")
     if len(split_sentences(ko)) > len(split_sentences(src)) + 1:
@@ -587,7 +559,7 @@ def translation_problems(src: str, ko: str, role: str = "ai") -> List[str]:
  
  
 def fix_added_counts(src: str, ko: str) -> str:
-    """원문에 없는 수량("두 개")은 코드로 지움: "초콜릿 머핀 두 개 주세요" → "초콜릿 머핀 주세요" """
+    """원문에 없는 수량("두 개")은 코드로 지움"""
     if ko and not EN_PLURAL_COUNT_RE.search(src):
         ko = re.sub(r"\s{2,}", " ", KO_COUNT_RE.sub("", ko)).replace(" ?", "?").replace(" .", ".").strip()
     if ko:
@@ -862,7 +834,7 @@ def translate_job(text: str, role: str = "user", context: str = "", extra=None,
     """role: "user"(학습자) / "ai"(상대). context: 앞 대화 (번역하지 않고 상황 파악용으로만 보여 줌)."""
     system += "\n- " + ROLE_HINT.get(role, ROLE_HINT["ai"])
     hits = glossary_hits(text)
-    hits = {**(terms or {}), **hits}          # 단어 뜻 단계에서 얻은 뜻도 같이 (fountain = 분수)
+    hits = {**(terms or {}), **hits}          
     if hits:
         system += "\n- Use these Korean words: " + ", ".join(f"{en} = {ko}" for en, ko in hits.items()) + "."
     low = text.lower()
@@ -872,12 +844,11 @@ def translate_job(text: str, role: str = "user", context: str = "", extra=None,
     if context:
         system += ("\n\nThe conversation so far, for context only. Do NOT translate it; "
                    "translate only the new text you are given:\n" + context)
-    return make_job(system, text, TRANSLATE_SHOTS, extra, tokens_for(text, 4, 24, 160), task="translate")
+    return make_job(system, text, TRANSLATE_SHOTS, extra, tokens_for(text, 4, 24, 160))
  
  
 def paraphrase_job(text: str, extra=None):
-    return make_job(PARAPHRASE_SYSTEM_PROMPT, text, PARAPHRASE_SHOTS, extra, tokens_for(text, 2, 16, 120),
-                    task="paraphrase")
+    return make_job(PARAPHRASE_SYSTEM_PROMPT, text, PARAPHRASE_SHOTS, extra, tokens_for(text, 2, 16, 120))
  
  
 SENSE_SYSTEM_PROMPT = (
@@ -1175,10 +1146,6 @@ if WARMUP:
 # =========================================
 def print_keywords(paraphrase_results: List[Dict[str, Any]], vocabulary: Dict[str, Dict[str, Any]]) -> None:
     """추출된 키워드를 콘솔에 출력 (전체 단어장)."""
-    # print("[keywords] ----- 발화별 -----")
-    # for r in paraphrase_results:
-    #     kws = ", ".join(f"{k['word']}({k['meaning_ko'] or '-'})" for k in r["keywords"]) or "(없음)"
-    #     print(f"[keywords] {r['id']}: {kws}")
     print(f"[keywords] ----- 전체 {len(vocabulary)}개 -----")
     for w, v in vocabulary.items():
         print(f"[keywords]   {w} : {v['meaning_ko'] or '-'}  ({v['source']})")
@@ -1242,7 +1209,7 @@ def feedback(request: ConversationRequest):
         "dialog_start_id": conversations[0].get("id"),
         "dialog_end_id": conversations[-1].get("id"),
         "summary": summary,
-        "translation_by_turn": translation_results,       # v5 추가: AI + user 모든 턴 번역 (대화 순서)
+        "translation_by_turn": translation_results,       
         "paraphrase_by_user": paraphrase_results,
         "keywords_all": [{"word": w, "meaning_ko": v["meaning_ko"], "source": v["source"]}
                          for w, v in vocabulary.items()]
@@ -1252,12 +1219,12 @@ def feedback(request: ConversationRequest):
 # =========================================
 # 턴 하나만 번역 (대화 중에 실시간으로 부르는 용도)
 #   대화하는 동안 백엔드가 턴마다 이걸 불러 두면, 번역이 캐시에 남아서
-#   마지막 /feedback 때는 번역을 다시 만들지 않음 → /feedback이 그만큼 빨라짐
+#   마지막 /feedback 때는 번역을 다시 만들지 않음 -> /feedback이 그만큼 빨라짐
 # =========================================
 class TranslateRequest(BaseModel):
     role: str = "assistant"
     message: str
-    context: List[Dict[str, Any]] = []      # 선택: 앞 턴들 [{"role": ..., "message": ...}]
+    context: List[Dict[str, Any]] = []     
 
 
 def translate_one(role: str, text: str, context: str) -> Optional[str]:
