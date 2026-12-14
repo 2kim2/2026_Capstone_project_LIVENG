@@ -58,29 +58,7 @@ feedback_server/
 
 ---
 
-## 4. 설치 및 실행 방법
-
-### 1) 의존성 패키지 설치
-```bash
-pip install fastapi uvicorn torch transformers accelerate bitsandbytes spacy wordfreq pydantic requests
-python -m spacy download en_core_web_sm
-```
-
-### 2) 사전 데이터 준비
-* `vocab_ko.json`은 저장소에 기본 포함되어 있습니다.
-* 대용량 범용 사전(`vocab_wiktionary.json`)을 생성하려면 아래 스크립트를 실행합니다.
-```bash
-python build_vocab.py --max-senses 3 --min-zipf 2.0
-```
-
-### 3) 서버 실행 (8001번 포트)
-```bash
-uvicorn main:app --host 0.0.0.0 --port 8001
-```
-
----
-
-## 5. API 명세
+## 4. API 명세
 
 ### ① `POST /translate` (대화 중 실시간 단일 발화 번역)
 회화 진행 중 한 문장씩 번역 요청을 처리하며, 결과를 `TRANSLATION_CACHE`(LRU 캐시)에 저장해 대화 종료 후 `/feedback` 호출 시 중복 연산을 생략합니다.
@@ -138,7 +116,7 @@ uvicorn main:app --host 0.0.0.0 --port 8001
 
 ---
 
-## 6. 성능 최적화 및 트러블슈팅
+## 5. 성능 최적화 및 트러블슈팅
 
 * **GPU OOM(메모리 부족) 자동 복구:** 배치 추론(`_generate_chunk`) 중 `torch.cuda.OutOfMemoryError`가 발생하면 `torch.cuda.empty_cache()` 실행 후 현재 배치 크기를 절반으로 분할해 자동으로 재추론합니다.
 * **초기 지연 시간(Cold Start) 제거:** 서버 기동(`lifespan`) 시 더미 프롬프트로 모델 웜업(`WARMUP`)을 수행하여 첫 번째 사용자 요청의 지연 시간을 최소화했습니다.
