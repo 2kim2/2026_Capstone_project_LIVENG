@@ -51,7 +51,9 @@
 │
 └── [branch: feedback_server]     # 영어 회화 피드백 및 번역 AI 서버 (Port: 8001)
     ├── main.py                  # FastAPI 엔드포인트 (/feedback, /translate) 및 4단계 배치 파이프라인
-    └── vocab_ko.json            # 도메인 특화 영한 단어 사전
+    ├── build_vocab.py           # Wiktionary(Kaikki) JSONL 기반 영한 단어 사전(vocab_wiktionary.json) 생성 스크립트
+    ├── vocab_ko.json            # 상황별 회화 특화 영한 핵심 어휘·다의어 사전 (약 300개, 최우선 적용)
+    └── vocab_wiktionary.json    # build_vocab.py로 빌드된 범용 영한 다의어 사전
 ```
 
 ---
@@ -67,12 +69,13 @@
 
 ### ② Feedback Server (`feedback_server` 브랜치)
 1. **4단계 배치 파이프라인 (`run_pipeline`) 및 자가 검증·재시도**
-   * **1단계 (일괄 배치 추론):** 대화 요약, 턴별 구어체 번역, 학습자 발화 교정(Paraphrase), 핵심 어휘 뜻 추출을 프롬프트 길이순으로 정렬하여 동적 배치(`BATCH_SIZE`)로 한 번에 생성합니다.
+   * **1단계 (일괄 배치 추론):** 대화 요약, 턴별 구어체 번역, 학습자 발화 교정(Paraphrase), 핵심 어휘 뜻 추출 및 다의어 문맥 선택을 프롬프트 길이순으로 정렬하여 동적 배치(`BATCH_SIZE`)로 한 번에 생성합니다.
    * **2단계 (규칙 기반 검증 및 선별 재시도):** 번역 누락, 원문에 없는 수량 추가, 외국어 혼입, 부적절한 높임말("당신" 등)을 정규표현식으로 자동 탐지(`translation_problems`)하고 실패한 항목만 재시도합니다.
    * **3~4단계 (Diff 기반 문법 설명):** `difflib.SequenceMatcher`로 원문과 교정문의 실제 변경 구간(`word_diff`)만 추출해 한국어 설명을 생성합니다.
-2. **토큰 레벨 외국 문자 차단 (`LogitsProcessor`)**
-   * 추론 단계에서 한글·영어·기본 문장부호 외의 문자(한자, 일본어 등) 토큰 확률을 `-inf`로 마스킹하여 환각 출력을 원천 차단했습니다.
-3. **실시간 번역 및 LRU 캐싱 (`/translate`, `/feedback`)**
-   * 회화 중 `/translate`로 번역된 결과는 `LRUCache`에 저장되어, 대화 종료 후 `/feedback` 호출 시 중복 연산 없이 즉시 반환됩니다.
+2. **상황별 특화 사전 및 문맥 기반 다의어 선택 (`vocab_ko.json` & `build_vocab.py`)**
+   * 카페·식당, 공항·호텔, 길 찾기, 공원·날씨, 병원·약국, 면접·직장 등 실생활 시나리오의 핵심 어휘·구동사 약 300개를 직접 구축(`vocab_ko.json`)하고, 외연 확장을 위해 Wiktionary 기반 대용량 사전 생성기(`build_vocab.py`)를 함께 구현했습니다.
+   * `GLOSSARY` → `vocab_ko.json` → `vocab_wiktionary.json` 순으로 조회하며, `"pet": "쓰다듬다, 반려동물"`처럼 다중 의미가 정의된 어휘는 `sense_job`을 통해 문맥에 맞는 뜻 하나를 자동 선택합니다.
+3. **토큰 레벨 외국 문자 차단 (`LogitsProcessor`) & LRU 캐싱**
+   * 추론 단계에서 한글·영어·기본 문장부호 외의 문자 토큰 확률을 `-inf`로 마스킹하여 환각 출력을 방지하고, `/translate` 결과를 `LRUCache`에 저장해 `/feedback` 응답 속도를 극대화했습니다.
 
 
