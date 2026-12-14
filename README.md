@@ -21,6 +21,9 @@
 | 이름 / GitHub | 담당 파트 | 상세 구현 내용 |
 | :--- | :--- | :--- |
 | **[@2kim2](https://github.com/2kim2)** | **AI / Backend** | • **Vision Server:** YOLOv8m + OpenCLIP 하이브리드 공간/객체 인식 파이프라인 설계 및 FastAPI 서버 구축<br>• **Feedback Server:** Qwen2.5-3B(4-bit) 기반 4단계 배치 파이프라인(요약·번역·교정·어휘 추출) 및 품질 자동 검증 로직 구현 |
+| **[@amianewbie](https://github.com/amianewbie)** | **AI (LLM Conversation)** | • 상황별 맞춤형 실시간 AI 영어 회화 대화 서버([`LIVENG`](https://github.com/amianewbie/LIVENG)) 설계 및 구현 |
+| **[@amy257321-sudo](https://github.com/amy257321-sudo)** | **Backend** | • 사용자 인증, 대화 세션 및 학습 데이터 관리, AI 서버 연동 메인 백엔드 API 구축 |
+| **[@yoojeong429](https://github.com/yoojeong429)** | **Frontend** | • 카메라 촬영 및 실시간 음성/텍스트 영어 회화, 피드백 리포트 UI/UX([`liveng-front-end`](https://github.com/yoojeong429/liveng-front-end)) 개발 |
 
 ---
 
